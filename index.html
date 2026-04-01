@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARLO COMMAND CENTER</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #16161e;
+            --border: #2a2a35;
+            --text: #e4e4e7;
+            --text-muted: #a1a1a6;
+            --accent: #6366f1;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --green: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 16px 100px;
+        }
+
+        header {
+            padding: 24px 0 16px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* OVERVIEW TAB */
+        .status-banner {
+            background: linear-gradient(135deg, #1e1e2e, #16161e);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+
+        .status-banner strong {
+            color: var(--accent);
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+            margin: 28px 0 16px;
+        }
+
+        .deadlines-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .deadline-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .deadline-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+        }
+
+        .deadline-card.critical {
+            border-left: 3px solid var(--red);
+        }
+
+        .deadline-card.warning {
+            border-left: 3px solid var(--yellow);
+        }
+
+        .deadline-card.ok {
+            border-left: 3px solid var(--green);
+        }
+
+        .deadline-label {
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .deadline-name {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .deadline-countdown {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .action-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* DIVISIONS TAB */
+        .divisions-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .division-header {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+
+        .division-header:active {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .division-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .division-icon {
+            font-size: 20px;
+        }
+
+        .division-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .division-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-dot.operational {
+            background: var(--green);
+        }
+
+        .status-dot.new {
+            background: #8b5cf6;
+        }
+
+        .division-content {
+            display: none;
+            background: rgba(26, 26, 35, 0.5);
+            border-top: 1px solid var(--border);
+            padding: 12px 14px;
+        }
+
+        .division-content.active {
+            display: block;
+        }
+
+        .agent-item {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .agent-item:last-child {
+            border-bottom: none;
+        }
+
+        .agent-name {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .agent-meta {
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+
+        .agent-desc {
+            color: var(--text-muted);
+            font-size: 11px;
+            font-style: italic;
+        }
+
+        /* TASKS TAB */
+        .task-filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .add-task-form {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .add-task-form.active {
+            display: flex;
+            gap: 8px;
+        }
+
+        .add-task-form input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .add-task-form select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .add-task-form button {
+            padding: 8px 14px;
+            background: var(--accent);
+            border: none;
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .task-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .task-item.done {
+            opacity: 0.6;
+        }
+
+        .task-item.done .task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            min-width: 20px;
+            border: 2px solid var(--border);
+            border-radius: 5px;
+            background: var(--bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .task-item.done .task-checkbox {
+            background: var(--green);
+            border-color: var(--green);
+        }
+
+        .task-checkbox::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            opacity: 0;
+        }
+
+        .task-item.done .task-checkbox::after {
+            opacity: 1;
+        }
+
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-text {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .priority-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 10px;
+        }
+
+        .priority-critical {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--red);
+        }
+
+        .priority-high {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--yellow);
+        }
+
+        .priority-medium {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent);
+        }
+
+        .priority-low {
+            background: rgba(161, 161, 166, 0.2);
+            color: var(--text-muted);
+        }
+
+        /* BOTTOM TAB BAR */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            z-index: 1000;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.2s ease;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+        }
+
+        .tab-icon {
+            font-size: 20px;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 0 12px 100px;
+            }
+
+            .deadlines-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ ARLO</h1>
+            <div class="header-subtitle">COMMAND CENTER</div>
+        </header>
+
+        <!-- OVERVIEW TAB -->
+        <div id="overview-tab" class="tab-content active">
+            <div class="status-banner">
+                <strong>65 agents</strong> | 18 divisions | <strong>11 critical items</strong>
+            </div>
+
+            <div class="section-title">Key Deadlines</div>
+            <div class="deadlines-grid" id="deadlines-grid"></div>
+
+            <div class="section-title">Quick Actions</div>
+            <div class="quick-actions" id="quick-actions"></div>
+        </div>
+
+        <!-- DIVISIONS TAB -->
+        <div id="divisions-tab" class="tab-content">
+            <div class="divisions-list" id="divisions-list"></div>
+        </div>
+
+        <!-- TASKS TAB -->
+        <div id="tasks-tab" class="tab-content">
+            <button class="action-btn" style="width: 100%; margin-bottom: 12px;" onclick="toggleAddTask()">+ Add Task</button>
+
+            <div class="add-task-form" id="add-task-form">
+                <input type="text" id="task-input" placeholder="Task name..." maxlength="100">
+                <select id="priority-select">
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Med</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Crit</option>
+                </select>
+                <button onclick="addTask()">Add</button>
+            </div>
+
+            <div class="task-filters">
+                <button class="filter-btn active" onclick="filterTasks('all')">All</button>
+                <button class="filter-btn" onclick="filterTasks('critical')">Critical</button>
+                <button class="filter-btn" onclick="filterTasks('high')">High</button>
+                <button class="filter-btn" onclick="filterTasks('active')">Active</button>
+                <button class="filter-btn" onclick="filterTasks('done')">Done</button>
+            </div>
+
+            <div class="task-list" id="task-list"></div>
+        </div>
+    </div>
+
+    <!-- BOTTOM TAB BAR -->
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('overview')">
+            <span class="tab-icon">📊</span>
+            <span>Overview</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('divisions')">
+            <span class="tab-icon">🏢</span>
+            <span>Divisions</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('tasks')">
+            <span class="tab-icon">✓</span>
+            <span>Tasks</span>
+        </button>
+    </div>
+
+    <script>
+        const DIVISIONS_DATA = [
+            { name: 'Core Operations', abbr: 'CORE', color: '#3B82F6', icon: '⚙️', status: 'operational', agents: [
+                { name: 'Weekly Admin Day', schedule: 'Sun 8 AM', desc: 'Full life review and prioritization checklist' },
+                { name: 'Hourly Email Filter', schedule: '8AM-5PM M-F', desc: 'Scans Gmail, filters noise, drafts replies' },
+                { name: 'EOD Email Report', schedule: '4:45 PM M-F', desc: 'End-of-day email digest to Outlook' },
+                { name: 'Daily Schedule Monitor', schedule: '7 AM daily', desc: '14-day calendar scan, event prep' },
+                { name: 'MS Morning Brief', schedule: '5:45 AM daily', desc: 'PDF newsletter: markets, weather, headlines' }
+            ]},
+            { name: 'Strategic Intelligence', abbr: 'STRATINT', color: '#8B5CF6', icon: '📡', status: 'new', agents: [
+                { name: 'Intel Fusion Analyst', schedule: 'Tue/Thu/Sat 10 AM', desc: 'Synthesizes scout outputs into ranked intelligence' },
+                { name: 'Implementation Architect', schedule: 'Wed/Sat 2 PM', desc: 'Designs and deploys new agent teams' },
+                { name: 'Business Incubator', schedule: 'Wed/Fri 11 AM', desc: 'Develops startup concepts with market validation' },
+                { name: 'Arlo Evolution Engine', schedule: 'Tue/Fri 3 PM', desc: 'Executes upgrades to existing agent prompts' }
+            ]},
+            { name: 'Financial Team', abbr: 'FIN', color: '#10B981', icon: '💰', status: 'operational', agents: [
+                { name: 'Chief Investment Officer', schedule: 'Mon 7 AM', desc: 'Weekly macro strategy, portfolio allocation' },
+                { name: 'Tax Strategist', schedule: '1st & 15th', desc: 'Biweekly tax optimization, VA disability planning' },
+                { name: 'Market Research Analyst', schedule: 'M-F 6:30 AM', desc: 'Daily market intelligence with sector analysis' }
+            ]},
+            { name: 'Intelligence & Research', abbr: 'INTEL', color: '#EF4444', icon: '🔍', status: 'operational', agents: [
+                { name: 'Reddit Scout', schedule: '3x daily', desc: 'Mines AI subreddits for ideas, tools, patterns' },
+                { name: 'Twitter Scout', schedule: '3x daily', desc: 'Monitors AI builders on Twitter/X' },
+                { name: 'Intel Board', schedule: 'Sat 9 AM', desc: 'Weekly all-scout collaboration' }
+            ]},
+            { name: 'Travel & Logistics', abbr: 'TRAVEL', color: '#F59E0B', icon: '✈️', status: 'operational', agents: [
+                { name: 'Croatia Planner', schedule: 'MWF 12 PM', desc: 'Hotels, restaurants, activities for May 17-24' },
+                { name: 'Flight Watcher', schedule: 'MWF 11 AM', desc: 'Monitors flight prices, alerts on drops' }
+            ]},
+            { name: 'Financial Administration', abbr: 'FINADMIN', color: '#06B6D4', icon: '📋', status: 'operational', agents: [
+                { name: 'Tax Doc Organizer', schedule: 'Mon/Thu 8 AM', desc: 'Scans for W-2s, 1099s, builds tax folder' },
+                { name: 'VA Benefits Optimizer', schedule: '1st & 15th', desc: 'Tracks all VA benefits, monitors changes' },
+                { name: 'Subscription Auditor', schedule: '1st of month', desc: 'Scans recurring charges, finds waste' },
+                { name: 'Credit Monitor', schedule: 'Mon 9 AM', desc: 'Tracks credit score, utilization, inquiries' },
+                { name: 'Expense Tracker', schedule: 'Mon 8 AM', desc: 'Categorizes spending, weekly summaries' }
+            ]},
+            { name: 'Career Development', abbr: 'CAREER', color: '#EC4899', icon: '🎓', status: 'operational', agents: [
+                { name: 'Series 24 Study Coach', schedule: 'M-F 6:30 PM', desc: 'Adaptive study, practice questions' },
+                { name: 'LinkedIn Engine', schedule: 'Tue/Thu 7 AM', desc: 'Drafts 2-3 LinkedIn posts per week' },
+                { name: 'Client Meeting Prep', schedule: 'M-F 6 AM', desc: 'Pre-meeting research briefs' }
+            ]},
+            { name: 'Communications', abbr: 'COMMS', color: '#6366F1', icon: '📨', status: 'operational', agents: [
+                { name: 'Morning Digest', schedule: 'Daily 7 AM', desc: 'Compiles overnight agent outputs' },
+                { name: 'Evening Briefing', schedule: 'M-F 5 PM', desc: 'Compiles daytime outputs' },
+                { name: 'Midday Pulse', schedule: 'M-F 12:15 PM', desc: 'Fires ONLY when urgent' }
+            ]},
+            { name: 'Security Division', abbr: 'SEC', color: '#DC2626', icon: '🛡️', status: 'operational', agents: [
+                { name: 'Threat Monitor', schedule: 'Daily 6 AM', desc: 'Scans for breaches, suspicious activity' },
+                { name: 'Account Auditor', schedule: 'Sat 10 AM', desc: 'Weekly audit of accounts, passwords, 2FA' },
+                { name: 'Financial Guardian', schedule: 'MWF 8 AM', desc: 'Monitors for unauthorized transactions' }
+            ]},
+            { name: 'S7 Quality & Training', abbr: 'S7', color: '#14B8A6', icon: '✅', status: 'operational', agents: [
+                { name: 'QA Review', schedule: 'Daily 5:30 AM', desc: 'Reviews all agent outputs before delivery' },
+                { name: 'Performance Reviewer', schedule: 'Wed/Sun 8 PM', desc: 'Grades agents, flags underperformers' },
+                { name: 'Agent Trainer', schedule: 'Thu/Mon 6 AM', desc: 'Rewrites underperforming prompts' },
+                { name: 'Capability Scout', schedule: 'MWF 7 AM', desc: 'Scans for new MCP connectors, plugins' }
+            ]},
+            { name: 'Reliability', abbr: 'REL', color: '#78716C', icon: '🔧', status: 'operational', agents: [
+                { name: 'Agent Health Monitor', schedule: 'Daily 6 AM', desc: 'Checks all agents for failures' },
+                { name: 'Error Debugger', schedule: 'Tue/Fri 8 PM', desc: 'Investigates failures, root causes' }
+            ]},
+            { name: 'Ventures Division', abbr: 'VENT', color: '#F97316', icon: '🚀', status: 'operational', agents: [
+                { name: 'Deal Sourcer', schedule: 'Wed/Sat 8 AM', desc: 'Scans for business opportunities' },
+                { name: 'Due Diligence', schedule: 'Thu 9 AM', desc: 'Deep dives into business ideas' },
+                { name: 'ManagerMate Tracker', schedule: 'Mon 8 AM', desc: 'Tracks AI-for-finance-managers market' },
+                { name: 'Gov Startup Scout', schedule: 'Tue/Fri 9 AM', desc: 'Government contracts, SBIR/STTR' },
+                { name: 'Side Income Finder', schedule: 'Wed 10 AM', desc: 'Passive income strategies' }
+            ]},
+            { name: 'Technology', abbr: 'TECH', color: '#64748B', icon: '💻', status: 'operational', agents: [
+                { name: 'Desktop Organizer', schedule: 'Sun 9 PM', desc: 'Organizes Mac desktop files' },
+                { name: 'Desktop Deep Clean', schedule: 'Sun 9 PM', desc: 'Deep clean Mac desktop' },
+                { name: 'Photo Organizer', schedule: 'Wed 9 PM', desc: 'Organizes photos, cleans screenshots' }
+            ]},
+            { name: 'Learning', abbr: 'LEARN', color: '#A855F7', icon: '🧠', status: 'operational', agents: [
+                { name: 'Profile Builder', schedule: 'Sun/Wed 11 AM', desc: 'Deep-mines data to build picture of Joey' },
+                { name: 'Communication Patterns', schedule: 'Mon 11 AM', desc: 'Studies Joey communication style' }
+            ]},
+            { name: 'Meta / Self-Improvement', abbr: 'META', color: '#0EA5E9', icon: '🔄', status: 'operational', agents: [
+                { name: 'Self-Improvement', schedule: 'MWF 6 AM', desc: 'Finds better prompts, upgrades behavior' },
+                { name: 'Memory Consolidation', schedule: 'Sun 7 AM', desc: 'Updates memory files' },
+                { name: 'Data Collector', schedule: 'Daily 12 PM', desc: 'Deep data collection sweep' },
+                { name: 'Quarterly Life Audit', schedule: 'Mar/Jun/Sep/Dec 1st', desc: 'Quarterly deep-dive' }
+            ]},
+            { name: 'Content & Growth', abbr: 'CONTENT', color: '#F472B6', icon: '🎬', status: 'new', agents: [
+                { name: 'TikTok Content Strategist', schedule: 'MWF 10 AM', desc: 'Monitors trends, generates video concepts' }
+            ]},
+            { name: 'Operations & Planning', abbr: 'OPS', color: '#84CC16', icon: '📊', status: 'operational', agents: [
+                { name: 'Org Designer', schedule: 'Tue/Sat 8 AM', desc: 'Designs and scales teams' },
+                { name: 'Goal Tracker', schedule: 'Wed 9 AM', desc: 'Weekly check against 10-year vision' },
+                { name: 'Financial Watchdog', schedule: 'Mon 10 AM', desc: 'Scans for bills, charges' },
+                { name: 'Birthday Tracker', schedule: 'Daily 7 AM', desc: 'Tracks birthdays and dates' },
+                { name: 'Vet Benefits Lead', schedule: 'Mon/Thu 8 AM', desc: 'Lead researcher for disability appeal' }
+            ]}
+        ];
+
+        const DEADLINES = [
+            { name: 'Tax Deadline', date: '2026-04-15', category: 'Taxes' },
+            { name: 'Harvard/Tillman Conflict', date: '2026-04-11', category: 'Travel' },
+            { name: 'Croatia Trip', date: '2026-05-17', category: 'Travel' },
+            { name: 'Series 24 Study Start', date: '2026-04-14', category: 'Career' },
+            { name: 'Foxfire Deploy', date: '2026-04-05', category: 'Tech' },
+            { name: 'Q1 Life Audit', date: '2026-04-01', category: 'Meta' }
+        ];
+
+        const DEFAULT_TASKS = [
+            { text: 'Send CPA tax inquiry email', priority: 'CRITICAL', category: 'Taxes', done: false },
+            { text: 'Send VA address update email', priority: 'CRITICAL', category: 'VA Benefits', done: false },
+            { text: 'Send 401(k) match confirmation email', priority: 'CRITICAL', category: 'Finance', done: false },
+            { text: 'Review 5 security alerts', priority: 'CRITICAL', category: 'Security', done: false },
+            { text: 'Decide Harvard vs Pat Tillman Run Apr 11', priority: 'CRITICAL', category: 'Travel', done: false },
+            { text: 'Resubmit USPS Change-of-Address', priority: 'CRITICAL', category: 'Admin', done: false },
+            { text: 'Book Croatia flights + hotel May 17-24', priority: 'HIGH', category: 'Travel', done: false },
+            { text: 'File DD-149 DoD appeal', priority: 'HIGH', category: 'VA Benefits', done: false },
+            { text: 'File OBI disclosure with Morgan Stanley', priority: 'HIGH', category: 'Business', done: false },
+            { text: 'Deploy 5 ManagerMate Agents', priority: 'HIGH', category: 'Tech', done: false },
+            { text: 'Run TikTok agent first run', priority: 'HIGH', category: 'Content', done: false },
+            { text: 'Fund Roth IRA $7,000', priority: 'MEDIUM', category: 'Finance', done: false },
+            { text: 'Approve 3 new agent teams', priority: 'MEDIUM', category: 'Arlo', done: false },
+            { text: 'Execute Phase 1 upgrades ~8 hrs', priority: 'MEDIUM', category: 'Arlo', done: false },
+            { text: 'TSP Rollover', priority: 'LOW', category: 'Finance', done: true }
+        ];
+
+        let currentFilter = 'all';
+        const today = new Date('2026-04-01');
+
+        function getDaysRemaining(date) {
+            const target = new Date(date);
+            const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+            return diff;
+        }
+
+        function getStatusClass(days) {
+            if (days <= 0) return 'critical';
+            if (days <= 7) return 'critical';
+            if (days <= 14) return 'warning';
+            return 'ok';
+        }
+
+        function initDeadlines() {
+            const grid = document.getElementById('deadlines-grid');
+            grid.innerHTML = DEADLINES.map(dl => {
+                const days = getDaysRemaining(dl.date);
+                const status = getStatusClass(days);
+                const daysText = days <= 0 ? 'OVERDUE' : `${days}d`;
+                return `
+                    <div class="deadline-card ${status}">
+                        <div class="deadline-label">${dl.category}</div>
+                        <div class="deadline-name">${dl.name}</div>
+                        <div class="deadline-countdown">${daysText}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function initQuickActions() {
+            const actions = document.getElementById('quick-actions');
+            const criticalTasks = DEFAULT_TASKS.filter(t => t.priority === 'CRITICAL' && !t.done);
+            actions.innerHTML = criticalTasks.slice(0, 6).map((task, i) => `
+                <button class="action-btn" onclick="switchTab('tasks')" style="background: rgba(239, 68, 68, 0.1); border-color: #ef4444;">
+                    <div style="font-weight: 600; color: #ef4444;">● ${task.text.split(' ').slice(0, 2).join(' ')}</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">${task.category}</div>
+                </button>
+            `).join('');
+        }
+
+        function initDivisions() {
+            const list = document.getElementById('divisions-list');
+            list.innerHTML = DIVISIONS_DATA.map((div, i) => `
+                <div>
+                    <div class="division-header" onclick="toggleDivision(${i})">
+                        <div class="division-info">
+                            <span class="division-icon">${div.icon}</span>
+                            <div>
+                                <div class="division-name">${div.name}</div>
+                                <div class="division-meta"><span class="status-dot ${div.status}"></span>${div.agents.length} agents</div>
+                            </div>
+                        </div>
+                        <div style="font-size: 18px;" id="div-toggle-${i}">▼</div>
+                    </div>
+                    <div class="division-content" id="div-content-${i}">
+                        ${div.agents.map(a => `
+                            <div class="agent-item">
+                                <div class="agent-name">${a.name}</div>
+                                <div class="agent-meta">🕐 ${a.schedule}</div>
+                                <div class="agent-desc">${a.desc}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleDivision(i) {
+            const content = document.getElementById(`div-content-${i}`);
+            const toggle = document.getElementById(`div-toggle-${i}`);
+            content.classList.toggle('active');
+            toggle.textContent = content.classList.contains('active') ? '▲' : '▼';
+        }
+
+        function getTasks() {
+            const stored = localStorage.getItem('arlo-tasks');
+            if (!stored) {
+                localStorage.setItem('arlo-tasks', JSON.stringify(DEFAULT_TASKS));
+                return DEFAULT_TASKS;
+            }
+            return JSON.parse(stored);
+        }
+
+        function saveTasks(tasks) {
+            localStorage.setItem('arlo-tasks', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        function toggleTask(i) {
+            const tasks = getTasks();
+            tasks[i].done = !tasks[i].done;
+            saveTasks(tasks);
+        }
+
+        function toggleAddTask() {
+            document.getElementById('add-task-form').classList.toggle('active');
+            if (document.getElementById('add-task-form').classList.contains('active')) {
+                document.getElementById('task-input').focus();
+            }
+        }
+
+        function addTask() {
+            const text = document.getElementById('task-input').value.trim();
+            const priority = document.getElementById('priority-select').value;
+            if (!text) return;
+
+            const tasks = getTasks();
+            tasks.unshift({ text, priority, category: 'Manual', done: false });
+            saveTasks(tasks);
+
+            document.getElementById('task-input').value = '';
+            document.getElementById('add-task-form').classList.remove('active');
+        }
+
+        function filterTasks(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const tasks = getTasks();
+            let filtered = tasks;
+
+            if (currentFilter === 'critical') filtered = tasks.filter(t => t.priority === 'CRITICAL');
+            else if (currentFilter === 'high') filtered = tasks.filter(t => t.priority === 'HIGH');
+            else if (currentFilter === 'active') filtered = tasks.filter(t => !t.done);
+            else if (currentFilter === 'done') filtered = tasks.filter(t => t.done);
+
+            const list = document.getElementById('task-list');
+            list.innerHTML = filtered.map((task, i) => {
+                const taskIdx = tasks.indexOf(task);
+                return `
+                    <div class="task-item ${task.done ? 'done' : ''}" onclick="toggleTask(${taskIdx})">
+                        <div class="task-checkbox"></div>
+                        <div class="task-content">
+                            <div class="task-text">${task.text}</div>
+                            <div class="task-meta">
+                                <span class="priority-badge priority-${task.priority.toLowerCase()}">${task.priority}</span>
+                                <span>${task.category}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`${tab}-tab`).classList.add('active');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.tab-btn').classList.add('active');
+
+            if (tab === 'tasks') renderTasks();
+        }
+
+        // Init
+        initDeadlines();
+        initQuickActions();
+        initDivisions();
+        renderTasks();
+
+        document.getElementById('task-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') addTask();
+        });
+    </script>
+</body>
+</html>
